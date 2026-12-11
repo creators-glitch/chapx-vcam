@@ -1,0 +1,26 @@
+name: Build CHAPXCREATOR virtual camera
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        platform: [x64, Win32]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tshino/softcam
+          ref: v1.8.1
+      - uses: microsoft/setup-msbuild@v2
+      - uses: nuget/setup-nuget@v2
+      - name: Rename camera
+        shell: bash
+        run: sed -i 's/FILTER_NAME\[\] = L"DirectShow Softcam"/FILTER_NAME[] = L"CHAPXCREATOR Camera"/' src/softcam/softcam.cpp
+      - name: Build
+        run: |
+          nuget restore softcam.sln
+          msbuild /m /p:Configuration=Release /p:Platform=${{ matrix.platform }} softcam.sln
+      - uses: actions/upload-artifact@v4
+        with:
+          name: softcam-${{ matrix.platform }}
+          path: dist/bin/${{ matrix.platform }}/softcam.dll
